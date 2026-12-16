@@ -1,0 +1,53 @@
+[Unit]
+Description=HiTaco Slack bot
+Documentation=file:///opt/hitaco/DEPLOY.md
+After=network-online.target
+Wants=network-online.target
+# Give up only if it crash-loops (5 failures in 5 minutes), so a bad token doesn't spin forever.
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=hitaco
+Group=hitaco
+WorkingDirectory=/var/lib/hitaco
+# Tokens and HITACO_DB live here (root:root, mode 600; systemd reads it as root);
+# see .env.example.
+EnvironmentFile=/etc/hitaco/hitaco.env
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/hitaco/.venv/bin/hitaco
+
+# Run exactly ONE instance. Restart after crashes and reboots; on start the bot records any
+# gifts that were posted in #tacos while it was down.
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+
+# Creates /var/lib/hitaco owned by the service user; the only writable place.
+StateDirectory=hitaco
+StateDirectoryMode=0750
+UMask=0027
+# /var/log/hitaco, owned by the service user: the daily log files (HITACO_LOG_DIR).
+LogsDirectory=hitaco
+LogsDirectoryMode=0750
+
+# Hardening (the bot only needs outbound HTTPS and its own data directory).
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+LockPersonality=true
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target

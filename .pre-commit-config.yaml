@@ -1,0 +1,57 @@
+# Run by `pre-commit` before every commit (and in CI-style with `pre-commit run --all-files`).
+# Set up once per clone:  uv run pre-commit install
+# Skip in an emergency:   git commit --no-verify
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+      - id: detect-private-key
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+
+  # The project's own tools run through uv, so they are the exact locked versions
+  # that GitHub Actions uses.
+  - repo: local
+    hooks:
+      - id: no-secret-files
+        name: no .env, database, log or zip files
+        language: fail
+        entry: These files must not be committed (only .env.example is allowed)
+        files: '(^|/)\.env($|\.(?!example$))|\.(db|db-wal|db-shm|db-journal|zip)$|(^|/)logs/|\.log(\.|$)'
+
+      - id: no-slack-tokens
+        name: no Slack tokens
+        language: pygrep
+        entry: 'xox[abprs]-[0-9A-Za-z-]{10,}|xapp-[0-9]-[0-9A-Za-z-]{10,}'
+        types: [text]
+
+      - id: ruff-check
+        name: ruff check
+        language: system
+        entry: uv run ruff check
+        types: [python]
+
+      - id: ruff-format
+        name: ruff format --check
+        language: system
+        entry: uv run ruff format --check
+        types: [python]
+
+      - id: basedpyright
+        name: basedpyright
+        language: system
+        entry: uv run basedpyright
+        types: [python]
+        pass_filenames: false
+
+      - id: pytest
+        name: pytest
+        language: system
+        entry: uv run pytest -q
+        types: [python]
+        pass_filenames: false

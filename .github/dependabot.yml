@@ -1,0 +1,39 @@
+version: 2
+updates:
+  # Python dependencies (pyproject.toml and uv.lock). Minor and patch updates only: a new
+  # major version can break the app, so those are ignored and have to be upgraded by hand.
+  - package-ecosystem: "uv"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Pacific/Auckland"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      python-dependencies:
+        update-types: ["minor", "patch"]
+    open-pull-requests-limit: 5
+
+  # The actions used by .github/workflows (same policy).
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      actions:
+        update-types: ["minor", "patch"]
+
+  # The hook versions in .pre-commit-config.yaml (same policy).
+  - package-ecosystem: "pre-commit"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

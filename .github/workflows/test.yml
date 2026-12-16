@@ -1,0 +1,45 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      # Installs the real slack-sdk and slack-bolt, so the Block Kit validation tests run.
+      - name: Install dependencies
+        run: uv sync --python 3.12
+
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Type check
+        run: uv run basedpyright
+
+      - name: Check the real Slack SDK is in use
+        run: uv run python -c "from slack_sdk.models.views import View; assert hasattr(View, 'validate_json')"
+
+      - name: Test
+        run: uv run pytest -q
+
+      - name: Validate the app manifest
+        run: uv run python -c "import yaml, sys; yaml.safe_load(open('manifest.yaml'))"
